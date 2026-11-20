@@ -1,8 +1,9 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const categories = {canyon:'Шатқал',mountain:'Тау / жартас',cave:'Үңгір',outcrop:'Геоқима',lake:'Көл',waterfall:'Сарқырама',other:'Басқа'};
+const popularityLabels = {lesserKnown:'Аз танымал',popular:'Танымал'};
 const icons = ['◈','▲','◎','◇','◆'];
-let locations = [], selected = null, category = 'all', map, layer;
+let locations = [], selected = null, category = 'all', popularity = 'all', map, layer;
 let toastTimer;
 function notify(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 6500); }
 function element(tag, text, className) { const e = document.createElement(tag); if(text !== undefined) e.textContent = text; if(className) e.className = className; return e; }
@@ -18,16 +19,18 @@ function validate(data) {
     if(!Object.hasOwn(categories,item.category) || !icons.includes(item.icon)) throw new Error(`${index + 1}: санат немесе белгіше қате.`);
     if(!Number.isFinite(item.lat) || item.lat < -90 || item.lat > 90 || !Number.isFinite(item.lng) || item.lng < -180 || item.lng > 180) throw new Error(`${index + 1}: координаттарды тексеріңіз.`);
     if(item.coordinateNote !== undefined && (typeof item.coordinateNote !== 'string' || item.coordinateNote.length > 2000)) throw new Error(`${index + 1}: координат ескертпесі қате.`);
+    const popularity = item.popularity ?? 'lesserKnown';
+    if(!Object.hasOwn(popularityLabels, popularity)) throw new Error(`${index + 1}: танымалдық тобы қате.`);
     const sources = item.sources ?? [];
     if(!Array.isArray(sources) || sources.some(s => !s || typeof s.title !== 'string' || !s.title.trim() || typeof s.url !== 'string' || !/^https:\/\//i.test(s.url))) throw new Error(`${index + 1}: дереккөз пішімі қате.`);
     const images = item.images ?? [];
     if(!Array.isArray(images) || images.some(img => !img || typeof img.src !== 'string' || !/^images\/[a-z0-9-]+\/[a-z0-9-]+\.(jpg|jpeg|png|webp)$/i.test(img.src) || typeof img.alt !== 'string')) throw new Error(`${index + 1}: суреттер пішімі қате.`);
-    return {id:item.id,name:item.name.trim(),category:item.category,icon:item.icon,region:item.region.trim(),description:item.description.trim(),lat:item.lat,lng:item.lng,demo:item.demo === true,coordinateNote:item.coordinateNote || '',sources,images};
+    return {popularity,id:item.id,name:item.name.trim(),category:item.category,icon:item.icon,region:item.region.trim(),description:item.description.trim(),lat:item.lat,lng:item.lng,demo:item.demo === true,coordinateNote:item.coordinateNote || '',sources,images};
   });
 }
 function visibleLocations() {
   const q = $('search').value.trim().toLocaleLowerCase('kk');
-  return locations.filter(p => (category === 'all' || p.category === category) && `${p.name} ${p.region} ${p.description}`.toLocaleLowerCase('kk').includes(q));
+  return locations.filter(p => (category === 'all' || p.category === category) && (popularity === 'all' || p.popularity === popularity) && `${p.name} ${p.region} ${p.description}`.toLocaleLowerCase('kk').includes(q));
 }
 function render() {
   const visible = visibleLocations();
@@ -35,13 +38,14 @@ function render() {
   $('count').textContent = `${visible.length} / ${locations.length}`;
   for(const p of visible) {
     const card = element('button',undefined,`card${selected === p.id ? ' selected' : ''}`);
-    card.append(element('span',p.icon,`symbol ${p.category}`));
+    card.append(element('span',p.icon,`symbol ${p.category} ${p.popularity}`));
     const info = element('span'); info.append(element('b',p.name),element('small',p.region));
+    info.append(element('span',popularityLabels[p.popularity],`popularity-badge ${p.popularity}`));
     if(p.demo) info.append(element('span','ДЕМО · үлгі деректер','demo-badge'));
     card.append(info,element('span','↗','arrow')); card.onclick = () => select(p.id,true); $('list').append(card);
     if(layer) {
-      const marker = L.marker([p.lat,p.lng],{title:p.name,alt:p.name,icon:L.divIcon({className:'marker',html:`<div class="pin"><span>${p.icon}</span></div>`,iconSize:[38,46],iconAnchor:[19,42]})});
-      marker.bindTooltip(element('span',p.name)); marker.on('click', () => select(p.id,false)); marker.addTo(layer);
+      const marker = L.marker([p.lat,p.lng],{title:p.name,alt:p.name,icon:L.divIcon({className:`marker ${p.popularity}`,html:`<div class="pin"><span>${p.icon}</span></div>`,iconSize:[38,46],iconAnchor:[19,42]})});
+      marker.bindTooltip(element('span',`${p.name} · ${popularityLabels[p.popularity]}`)); marker.on('click', () => select(p.id,false)); marker.addTo(layer);
     }
   }
   if(!visible.length) $('list').append(element('p',locations.length ? 'Ештеңе табылмады. Іздеуді немесе санатты өзгертіңіз.' : 'Әзірге нысандар жоқ.','empty'));
@@ -99,7 +103,8 @@ function select(id, fly) {
   const p = locations.find(p => p.id === id); if(!p) return;
   selected = id; render(); const panel = $('detail'); panel.replaceChildren(); panel.hidden = false; panel.scrollTop=0;
   const close = element('button','×','icon-button'); close.setAttribute('aria-label','Жабу'); close.onclick = () => { selected=null;panel.hidden=true;render(); };
-  panel.append(close,element('span',p.icon,`symbol ${p.category}`),element('h2',p.name),element('div',`${categories[p.category]} / ${p.region}`,'meta'));
+  panel.append(close,element('span',p.icon,`symbol ${p.category} ${p.popularity}`),element('h2',p.name),element('div',`${categories[p.category]} / ${p.region}`,'meta'));
+  panel.append(element('span',popularityLabels[p.popularity],`popularity-badge ${p.popularity}`));
   if(p.images.length) panel.append(photoCarousel(p));
   if(p.demo) panel.append(element('p','ДЕМОНСТРАЦИЯ · нақты нысан деректері емес','demo-badge'));
   panel.append(element('p',p.description),element('div',`${p.lat.toFixed(5)}° N  /  ${p.lng.toFixed(5)}° E`,'coordinates'));
@@ -117,6 +122,20 @@ function select(id, fly) {
 for(const [value,label] of [['all','Барлығы'],...Object.entries(categories)]) {
   const b=element('button',label,value === 'all' ? 'active' : ''); b.setAttribute('aria-pressed',String(value === 'all'));
   b.onclick=()=>{category=value;for(const c of $('filters').children){c.classList.toggle('active',c===b);c.setAttribute('aria-pressed',String(c===b));}render();};$('filters').append(b);
+}
+for(const [value,label] of [['all','Барлығы'],...Object.entries(popularityLabels)]) {
+  const button=element('button',label,value === 'all' ? 'active' : value);
+  button.type='button';
+  button.setAttribute('aria-pressed',String(value === 'all'));
+  button.onclick=()=>{
+    popularity=value;
+    for(const other of $('popularity-filters').children) {
+      other.classList.toggle('active',other===button);
+      other.setAttribute('aria-pressed',String(other===button));
+    }
+    render();
+  };
+  $('popularity-filters').append(button);
 }
 $('search').oninput=render;
 $('home').onclick=()=>map?.fitBounds([[40.5,46],[55.5,87.5]],{padding:[25,25]});

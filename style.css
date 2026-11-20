@@ -5,3 +5,24 @@
 @media(max-width:900px){.gallery-frame{height:min(200px,28dvh);aspect-ratio:auto}}
 .detail{z-index:1100}@media(max-width:900px){.detail{position:fixed;top:86px;bottom:12px;max-height:calc(100dvh - 98px)}}
 .cropped-photo{display:block;width:100%;height:100%;overflow:hidden}
+
+/* Popularity groups share colors across the map, filters and cards. */
+:root{--popular:#b65329;--lesser-known:#285b49}
+.marker.popular .pin{background:var(--popular)}
+.popularity-badge{display:inline-block;margin-top:7px;font-size:9px;font-weight:700;padding:3px 7px;border-radius:5px}
+.popularity-badge.lesserKnown,.symbol.lesserKnown{color:var(--lesser-known);background:#e3eee7}
+.popularity-badge.popular,.symbol.popular{color:#943d1c;background:#f9e7db}
+.filter-label{font-size:9px;letter-spacing:1.4px;color:var(--muted);margin-top:16px}
+.popularity-filters{margin:8px 0 0;gap:5px}
+.popularity-filters button{font-size:10px;padding:7px 9px}
+.popularity-filters .popular::before,.popularity-filters .lesserKnown::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;background:var(--lesser-known)}
+.popularity-filters .popular::before{background:var(--popular)}
+.popularity-filters button.active.popular{background:var(--popular);border-color:var(--popular)}
+.popularity-filters button.active.lesserKnown{background:var(--lesser-known);border-color:var(--lesser-known)}
+.popularity-filters button.active::before{background:white}
+.map-legend{position:absolute;z-index:500;left:24px;top:78px;display:flex;gap:16px;padding:11px 14px;border-radius:8px;background:#fffffff2;box-shadow:0 3px 18px #293e3612;font-size:10px}
+.map-legend span{display:flex;align-items:center;gap:6px}
+.legend-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--lesser-known)}
+.legend-dot.popular{background:var(--popular)}
+@media(min-width:901px) and (max-height:850px){.sidebar{padding-top:18px}.intro h1{font-size:25px;margin:10px 0}.intro p{margin-bottom:12px}.filters{margin-bottom:14px}.popularity-filters{margin-bottom:0}footer{padding:12px 0}}
+@media(max-width:900px){.map-legend{left:12px;top:60px;font-size:9px;gap:12px;padding:9px 11px}}
