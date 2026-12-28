@@ -26,3 +26,9 @@
 .legend-dot.popular{background:var(--popular)}
 @media(min-width:901px) and (max-height:850px){.sidebar{padding-top:18px}.intro h1{font-size:25px;margin:10px 0}.intro p{margin-bottom:12px}.filters{margin-bottom:14px}.popularity-filters{margin-bottom:0}footer{padding:12px 0}}
 @media(max-width:900px){.map-legend{left:12px;top:60px;font-size:9px;gap:12px;padding:9px 11px}}
+.author{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--green);font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}
+.author small{display:block;color:var(--muted);font-size:10px;font-weight:500;margin-bottom:2px}
+.author:hover span{text-decoration:underline}
+@media(max-width:1000px){.author{margin-left:auto}}
+@media(max-width:420px){.author{gap:5px;font-size:11px}.brand small{letter-spacing:.4px}}
+@media(max-width:365px){.brand small{display:none}header{padding:0 10px}}
